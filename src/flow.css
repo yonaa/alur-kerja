@@ -137,3 +137,4 @@ main#view:has(.cwrap)>.title .ddw .pop{right:auto;left:0}.node.in .spark{width:c
 @media(max-width:700px){.title .ddw .pop,.title .ddw:last-child:not(:first-child) .pop{position:fixed;left:15px;right:15px;top:auto;bottom:15px;max-width:none;max-height:70vh;overflow:auto}}
 .cn .node{padding:10px 12px}.cn button.node{gap:8px}.cn .tile{--s:26px!important}.cn .s{font-size:12.5px}.cn .node.in .spark{height:26px}.cn .tips{font-size:13px;gap:6px}
 .hintl{text-transform:none;letter-spacing:0;font-weight:500;margin-left:8px}
+@media(max-width:700px){body:has(.pop) #toast{display:none}}

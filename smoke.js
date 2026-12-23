@@ -9,7 +9,7 @@ const boot = (pre, width = 1440, hash = '') => { const vc = new VirtualConsole()
   const w = boot(), d = w.document, $ = s => d.querySelector(s), $$ = s => [...d.querySelectorAll(s)], T = () => $('#view').textContent, st = () => JSON.parse(w.localStorage.getItem(KEY));
   const click = async s => { const e = typeof s === 'string' ? $(s) : s; if (!e) throw new Error('missing ' + s); e.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); await sleep(); }, set = async (s, v) => { const e = $(s); if (!e) throw new Error('missing ' + s); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(); }, go = async h => { w.location.hash = h; await sleep(60); };
   ok($$('.cn').length === 12 && $$('.wires .main').length >= 5, 'canvas: 4 rules, 5 stations, 3 results, joined up');
-  ok(/Paling lama menunggu/.test($('[data-n="s-dok"]').textContent), 'slowest point marked in words');
+  ok(/Paling lama menunggu/.test($('[data-n="s-dok"]').textContent), 'slowest point marked in words'); ok(/terpakai \d+%/.test($('.agents .stp').textContent), 'staff show how busy they are');
   // a change to the starting state makes a copy
   await click('[data-rule="janji"]'); ok(/Rencana 1/.test($('[data-pop="cur"]').textContent) && !st().w.gudang.scen[0].rules.janji && $('[data-rule="janji"]').getAttribute('aria-checked') === 'true', 'starting state stays, change goes to a new plan');
   ok(/lebih baik/.test($('[data-n="o-1"]').textContent), 'result shows better or worse in words');
@@ -32,5 +32,6 @@ const boot = (pre, width = 1440, hash = '') => { const vc = new VirtualConsole()
   await file('{oops'); ok(/tidak bisa dibaca/.test(T()), 'broken file explained'); await file('{"stations":[],"kinds":[]}'); ok(/belum punya titik/.test(T()), 'empty pack explained');
   await file(JSON.stringify({ n: 'Bengkel', unit: 'motor', arr: 1e9, hours: 8, stations: [{ id: 'a', n: 'Servis', s: 2, t: 30, back: ['nope', 1] }], kinds: [{ id: 'k', n: 'Ganti oli', share: 1, f: 1, route: ['a', 'ghost'] }] })); ok(/Bengkel/.test(T()) && $('[data-ed="arr"]').value === '400', 'minimal pack opens, wild numbers capped'); await go('alur'); ok(/Servis/.test(T()) && !/NaN|undefined/.test(T()), 'minimal pack runs');
   const m = boot(null, 390); await sleep(); ok(m.document.querySelector('.flowl') && !m.document.querySelector('.cwrap'), 'phone gets the list');
+  await go('alur'); for (const id of ['klinik', 'pabrik']) { await click('[data-pop="pack"]'); await click(`[data-pack="${id}"]`); const w8 = $$('button.node[data-st]').map(n => +/rata-rata (\d+)/.exec(n.textContent)[1]); ok(/Paling lama menunggu/.test($$('button.node[data-st]')[w8.indexOf(Math.max(...w8))].textContent), id + ' marks the point with the longest average wait'); }
   ok(!errs.length, 'no errors ' + errs[0]); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('CRASH', e.message, errs[0] || ''); process.exit(1); });

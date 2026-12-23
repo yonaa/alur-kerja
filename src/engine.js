@@ -14,8 +14,9 @@ const defScen = p => ({ arr: p.arr, st: Object.fromEntries(p.stations.map(s => [
 function oneDay(p, sc, day) {
   const T = p.hours * 60, C = p.close * 60, rule = t => p.rules.find(r => r.type === t && sc.rules[r.id]);
   const flat = rule('rata'), first = rule('dulu'), roll = rule('gilir'), care = rule('rawat'), join = rule('gabung');
-  const team = k => join && join.pools.includes(k) ? '+' : k, free = {};
+  const team = k => join && join.pools.includes(k) ? '+' : k, free = {}, busy = {};
   for (const k in p.pools) free[team(k)] = (free[team(k)] || 0) + sc.pool[k];
+  const size = { ...free };
   const W = p.profile.reduce((a, b) => a + b, 0), slot = C / p.profile.length;
   const when = u => { let x = u * W; for (let i = 0; i < p.profile.length; i++) { if (x < p.profile[i]) return (i + x / p.profile[i]) * slot; x -= p.profile[i]; } return C; };
   const K = p.kinds.reduce((a, k) => a + k.share, 0), n = sc.arr;
@@ -33,7 +34,7 @@ function oneDay(p, sc, day) {
   const work = m => { for (let i = st.length - 1; i >= 0; i--) { const s = st[i], g = s.pool ? team(s.pool) : ''; while (s.q.length && s.busy < cap(s, m) && (!g || free[g] > 0)) {
     let j = 0; if (first) { const f = s.q.findIndex(u => u.k.id === first.kind); if (f > 0) j = f; }
     const u = s.q.splice(j, 1)[0], w = m - u.at; u.wait += w; s.wait += w; s.busy++; if (g) free[g]--;
-    const dt = Math.max(.2, logn(s.t * u.k.f, s.cv, rnd(day, u.i, i, 5 + u.back * 2), rnd(day, u.i, i, 6 + u.back * 2))); s.work += Math.min(dt, T - m); push({ m: m + dt, a: 'out', u, s, g }); } } };
+    const dt = Math.max(.2, logn(s.t * u.k.f, s.cv, rnd(day, u.i, i, 5 + u.back * 2), rnd(day, u.i, i, 6 + u.back * 2))); s.work += Math.min(dt, T - m); if (g) busy[g] = (busy[g] || 0) + Math.min(dt, T - m); push({ m: m + dt, a: 'out', u, s, g }); } } };
   const line = [], step = 30; let now = 0, done = 0, inside = 0, area = 0, last = 0;
   const mark = m => { while (line.length * step <= Math.min(m, T)) line.push({ q: st.reduce((a, s) => a + s.q.length, 0), done, by: st.map(s => s.q.length) }); };
   while (ev.length) { const e = ev.pop(); if (e.m > T) break; mark(e.m - 1e-9); area += inside * (e.m - last); last = now = e.m;
@@ -42,7 +43,7 @@ function oneDay(p, sc, day) {
     work(now); }
   area += inside * (T - last); mark(T);
   st.forEach(s => s.q.forEach(u => { s.wait += T - u.at; u.wait += T - u.at; }));
-  return { units, st, done, line, area, T };
+  return { units, st, done, line, area, T, pool: Object.fromEntries(Object.keys(p.pools).map(k => [k, (busy[team(k)] || 0) / (Math.max(1, size[team(k)]) * T)])) };
 }
 const memo = new Map();
 function simulate(p, sc, days = DAYS) {
@@ -53,7 +54,8 @@ function simulate(p, sc, days = DAYS) {
   const res = { arr: sc.arr, done, left: sc.arr - done, wait, total: fin.length ? fin.reduce((a, u) => a + time(u), 0) / fin.length : 0, ok: 100 * av(r => r.units.filter(u => u.out >= 0 && time(u) <= p.target).length) / n,
     wage, waitCost: wait * n * p.waitCost, line: R[0].line.map((_, i) => ({ q: av(r => r.line[i].q), done: av(r => r.line[i].done), by: p.stations.map((_, j) => av(r => r.line[i].by[j])) })),
     st: Object.fromEntries(p.stations.map((s, i) => [s.id, { wait: av(r => r.st[i].wait / Math.max(1, r.st[i].seen)), sum: av(r => r.st[i].wait), use: 100 * av(r => r.st[i].work) / (sc.st[s.id].s * p.hours * 60), maxq: av(r => r.st[i].maxq), seen: av(r => r.st[i].seen) }])) };
-  res.cost = (wage + res.waitCost) / Math.max(1, done); res.worst = p.stations.map(s => s.id).sort((a, b) => res.st[b].sum - res.st[a].sum)[0];
+  res.pool = Object.fromEntries(Object.keys(p.pools).map(k => [k, 100 * av(r => r.pool[k])]));
+  res.cost = (wage + res.waitCost) / Math.max(1, done); res.worst = p.stations.map(s => s.id).sort((a, b) => res.st[b].wait - res.st[a].wait)[0];
   if (memo.size > 300) memo.clear(); memo.set(key, res); return res;
 }
 /* Try one small change at a time and rank by minutes of waiting saved. */

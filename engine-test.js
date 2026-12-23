@@ -7,7 +7,7 @@ for (const p of Object.values(PACKS)) {
   ok(r.units.length === p.arr && r.units.filter(u => u.out >= 0).length === r.done, p.id + ' every unit is counted once');
   const L = r.area, W = r.units.reduce((a, u) => a + (u.out >= 0 ? u.out : r.T) - u.m, 0); ok(Math.abs(L - W) < 1e-6 * W, p.id + ' units inside x time = sum of time inside (Little)');
   ok(r.st.every(s => s.work <= s.s * r.T + 1e-6 && s.wait >= 0), p.id + ' no place works more than the day');
-  const a = simulate(p, sc); ok(a === simulate(p, defScen(p)) && a.done > 0 && a.ok >= 0 && a.ok <= 100, p.id + ' same input, same result');
+  const a = simulate(p, sc); ok(a === simulate(p, defScen(p)) && a.done > 0 && a.ok >= 0 && a.ok <= 100, p.id + ' same input, same result'); ok(Object.values(a.pool).every(v => v > 0 && v <= 101), p.id + ' staff are busy between 0 and 100% of the day');
   const more = defScen(p); p.stations.forEach(s => more.st[s.id].s += 9); Object.keys(p.pools).forEach(k => more.pool[k] += 30); ok(simulate(p, more).wait < a.wait, p.id + ' far more places and people, less waiting');
   const busy = defScen(p); busy.arr = p.arrMax; ok(simulate(p, busy).wait > a.wait, p.id + ' more arrivals, more waiting');
   const none = defScen(p); none.pool[Object.keys(p.pools)[0]] = 0; ok(simulate(p, none).done === 0, p.id + ' nobody at the first step, nothing finishes');
